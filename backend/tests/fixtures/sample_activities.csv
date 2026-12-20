@@ -1,0 +1,6 @@
+Activity Type,Date,Favorite,Title,Distance,Calories,Time,Avg HR,Max HR,Avg Run Cadence,Max Run Cadence,Avg Pace,Best Pace,Total Ascent,Total Descent,Avg Stride Length,Training Stress Score®,Steps,Decompression,Best Lap Time,Number of Laps,Moving Time,Elapsed Time,Min Elevation,Max Elevation
+Running,2026-12-13 07:15:13,false,"Pima County - Half Marathon Race","13.11","1,277","01:52:26","165","195","176","192","8:34","6:54","--","792","1.06","0.0","19,870","No","00:01:05.6","14","01:52:10","01:53:35","2,290","3,084"
+Running,2026-12-05 10:29:06,false,"Marana - Easy Run","2.05","199","00:33:33","127","150","146","174","16:24","12:20","60","60","0.68","0.0","4,982","No","00:00:00.9","5","00:33:31","00:33:33","2,166","2,187"
+Treadmill Running,2026-06-23 18:31:11,false,"Treadmill Running","4.55","329","00:50:20","134","144","117","248","11:04","4:56","--","--","1.24","0.0","5,976","No","00:08:17.5","5","00:48:10","00:50:25","--","--"
+Cycling,2026-11-25 15:32:51,false,"Marana - Progression Run","4.03","406","01:00:00","141","184","140","184","14:54","8:00","79","91","0.76","0.0","8,664","No","00:00:23.9","7","00:59:17","01:01:02","2,165","2,188"
+Running,2026-11-15 09:30:28,false,"Marana - Easy Run","2.23","219","00:34:16","--","150","142","240","15:21","11:38","55","52","0.74","0.0","4,968","No","00:00:13.5","6","00:33:50","00:34:16","2,165","2,187"

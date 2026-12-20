@@ -1,8 +1,67 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from datetime import datetime
 
-app = FastAPI(title="Training Log")
+from fastapi import Depends, FastAPI, UploadFile
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import Base, engine, get_db
+from app.models import Run
+from app.parser import parse_activities
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Runs once when the server starts: create any tables that don't exist yet.
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Training Log", lifespan=lifespan)
+
+
+class RunOut(BaseModel):
+    """The shape of one run in API responses."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    start_time: datetime
+    activity_type: str
+    title: str
+    distance_m: float
+    duration_s: int
+    avg_hr: int | None
+    max_hr: int | None
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/runs/upload")
+def upload_runs(file: UploadFile, db: Session = Depends(get_db)):
+    # "utf-8-sig" also removes the invisible byte-order mark some exports start with.
+    text = file.file.read().decode("utf-8-sig")
+    parsed = parse_activities(text)
+
+    existing = set(db.scalars(select(Run.start_time)))
+    added = 0
+    skipped = 0
+    for run in parsed:
+        if run["start_time"] in existing:
+            skipped += 1
+            continue
+        db.add(Run(**run))
+        existing.add(run["start_time"])  # also catches a run repeated within the same file
+        added += 1
+
+    db.commit()
+    return {"added": added, "skipped": skipped}
+
+
+@app.get("/runs", response_model=list[RunOut])
+def list_runs(db: Session = Depends(get_db)):
+    return db.scalars(select(Run).order_by(Run.start_time.desc())).all()
