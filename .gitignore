@@ -8,3 +8,5 @@ dist/
 
 # Secrets
 .env
+data/
+*.db
