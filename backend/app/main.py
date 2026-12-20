@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, UploadFile
 from pydantic import BaseModel, ConfigDict
@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import Base, engine, get_db
 from app.models import Run
 from app.parser import parse_activities
+from app.stats import weekly_stats
 
 
 @asynccontextmanager
@@ -34,6 +35,15 @@ class RunOut(BaseModel):
     duration_s: int
     avg_hr: int | None
     max_hr: int | None
+
+
+class WeekOut(BaseModel):
+    """The shape of one week in the weekly stats response."""
+
+    week_start: date
+    runs: int
+    miles: float
+    avg_pace_s_per_mile: int | None
 
 
 @app.get("/health")
@@ -65,3 +75,9 @@ def upload_runs(file: UploadFile, db: Session = Depends(get_db)):
 @app.get("/runs", response_model=list[RunOut])
 def list_runs(db: Session = Depends(get_db)):
     return db.scalars(select(Run).order_by(Run.start_time.desc())).all()
+
+
+@app.get("/stats/weekly", response_model=list[WeekOut])
+def get_weekly_stats(db: Session = Depends(get_db)):
+    rows = db.execute(select(Run.start_time, Run.distance_m, Run.duration_s)).mappings()
+    return weekly_stats([dict(row) for row in rows])
