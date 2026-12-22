@@ -6,8 +6,8 @@ Upload Garmin Connect run exports and see weekly mileage and pace trends on a da
 
 ## Live demo
 
-- App: `<FRONTEND_URL>`
-- API: `<BACKEND_URL>` (health check at `<BACKEND_URL>/health`, API docs at `<BACKEND_URL>/docs`)
+- App: `https://traininglog-cs7l.onrender.com`
+- API: `https://traininglog-api.onrender.com` (health check at `https://traininglog-api.onrender.com/health`, API docs at `https://traininglog-api.onrender.com/docs`)
 
 The backend runs on a free server that sleeps after 15 minutes without visitors, so the first load can take about a minute while it wakes up. After that it's fast.
 
