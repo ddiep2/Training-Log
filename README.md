@@ -6,12 +6,14 @@ Upload Garmin Connect run exports and see weekly mileage and pace trends on a da
 
 ## Live demo
 
-- App: `https://traininglog-cs7l.onrender.com`
-- API: `https://traininglog-api.onrender.com` (health check at `https://traininglog-api.onrender.com/health`, API docs at `https://traininglog-api.onrender.com/docs`)
+**App:** https://traininglog-cs7l.onrender.com
+**API docs:** https://traininglog-api.onrender.com/docs
 
-The backend runs on a free server that sleeps after 15 minutes without visitors, so the first load can take about a minute while it wakes up. After that it's fast.
+The backend runs on a free server that sleeps after 15 minutes without visitors, so the first load can take about a minute while it wakes up. Anyone can view the charts. Uploading needs the upload key.
 
-Anyone can view the charts. Uploading needs the upload key.
+## Built with
+
+Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), React, TypeScript, Vite, Recharts, Docker, pytest, GitHub Actions, Render
 
 ## Run the backend
 
