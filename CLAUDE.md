@@ -29,7 +29,9 @@ Later: best efforts from FIT files, LLM weekly summary
 
 ## Decisions
 - The test fixture keeps my real run titles and places. That's intentional.
-- The upload doesn't handle malformed CSVs yet, since only I upload real Garmin exports. Revisit before deploying (milestone 7), together with deciding who's allowed to upload.
+- Uploads are protected by an upload key: when UPLOAD_TOKEN is set, POST /runs/upload needs a matching X-Upload-Token header, otherwise 401. When it's not set (local development and tests), uploads are open. The key is typed into the upload form and never stored in frontend code.
+- A CSV missing required Garmin columns, or with a running row that has no distance or time, gets a 400 with a readable message, and nothing from that file is saved.
+- Hosting: backend on Render (Docker, free tier, sleeps after 15 minutes idle), frontend as a Render static site, database on Neon free Postgres (Render's free Postgres expires after 30 days)
 - Weekly stats are calculated in Python, not SQL, so they work the same on Postgres and on the SQLite test database.
 - No frontend tests in version 1. The frontend check is that npm run build passes, since it type-checks the TypeScript.
 - The frontend is not in Docker Compose yet. In development it runs with npm run dev. Hosting is decided in milestone 7.

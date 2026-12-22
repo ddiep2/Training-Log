@@ -21,6 +21,7 @@ export default function App() {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const [loading, setLoading] = useState(true);
   const [file, setFile] = useState<File | null>(null);
+  const [uploadKey, setUploadKey] = useState("");
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export default function App() {
     setMessage(null);
     setError(null);
     try {
-      const result = await uploadCsv(file);
+      const result = await uploadCsv(file, uploadKey);
       setMessage(`Added ${result.added} runs, skipped ${result.skipped} duplicates`);
       await loadStats();
     } catch (e) {
@@ -70,6 +71,15 @@ export default function App() {
             type="file"
             accept=".csv"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+        </div>
+        <label htmlFor="upload-key">Upload key</label>
+        <div className="upload-row">
+          <input
+            id="upload-key"
+            type="password"
+            value={uploadKey}
+            onChange={(e) => setUploadKey(e.target.value)}
           />
           <button type="submit" disabled={!file || uploading}>
             {uploading ? "Uploading…" : "Upload"}

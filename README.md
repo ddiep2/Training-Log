@@ -4,6 +4,15 @@
 
 Upload Garmin Connect run exports and see weekly mileage and pace trends on a dashboard.
 
+## Live demo
+
+- App: `<FRONTEND_URL>`
+- API: `<BACKEND_URL>` (health check at `<BACKEND_URL>/health`, API docs at `<BACKEND_URL>/docs`)
+
+The backend runs on a free server that sleeps after 15 minutes without visitors, so the first load can take about a minute while it wakes up. After that it's fast.
+
+Anyone can view the charts. Uploading needs the upload key.
+
 ## Run the backend
 
 From the `backend` folder (Windows PowerShell):
@@ -46,3 +55,42 @@ From the `backend` folder, with the virtual environment activated:
 ```powershell
 pytest
 ```
+
+## Deploying
+
+Three free services, set up in this order:
+
+### 1. Database: Neon
+
+1. Create a project at [neon.tech](https://neon.tech).
+2. Copy its connection string. It looks like `postgresql://user:password@ep-....neon.tech/neondb?sslmode=require`. Keep the `?sslmode=require` part: it makes the connection encrypted.
+
+The app creates the `runs` table by itself the first time it starts.
+
+### 2. Backend: Render web service
+
+Create a **Web Service** on [render.com](https://render.com) from this GitHub repo:
+
+- Language: **Docker**
+- Root directory: `backend` (Render then finds `backend/Dockerfile`)
+- Instance type: **Free**
+- Health check path: `/health`
+- Environment variables:
+  - `DATABASE_URL`: the Neon connection string
+  - `ALLOWED_ORIGINS`: the frontend's URL from step 3, e.g. `https://traininglog.onrender.com` (no trailing slash). You can fill this in after step 3.
+  - `UPLOAD_TOKEN`: a long random key. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"` and keep it in your password manager.
+
+Render sets `PORT` itself, and the Dockerfile listens on it.
+
+### 3. Frontend: Render static site
+
+Create a **Static Site** from the same repo:
+
+- Root directory: `frontend`
+- Build command: `npm ci && npm run build`
+- Publish directory: `dist`
+- Environment variable `VITE_API_URL`: the backend's URL from step 2, e.g. `https://traininglog-api.onrender.com`
+
+`VITE_API_URL` is built into the page when it's built, so change it and redeploy if the backend URL changes. Never put `UPLOAD_TOKEN` here: everything in the frontend build is public.
+
+Finally, set `ALLOWED_ORIGINS` on the backend to the static site's URL, and fill in the Live demo links above.

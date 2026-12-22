@@ -26,18 +26,37 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     // fetch only throws when it gets no answer at all, e.g. the backend isn't running.
     throw new Error(`Could not reach the server at ${API_URL}. Is the backend running?`);
   }
+  if (response.status === 401) {
+    throw new Error("Wrong upload key");
+  }
   if (!response.ok) {
-    throw new Error(`The server returned an error (${response.status} ${response.statusText}).`);
+    throw new Error(await errorDetail(response));
   }
   return response.json() as Promise<T>;
 }
 
-export function uploadCsv(file: File): Promise<UploadResult> {
+// FastAPI errors look like {"detail": "some message"}. Use that message when there is one.
+async function errorDetail(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body === "object" && body !== null && "detail" in body && typeof body.detail === "string") {
+      return body.detail;
+    }
+  } catch {
+    // The body wasn't JSON. Fall through to the general message.
+  }
+  return `The server returned an error (${response.status} ${response.statusText}).`;
+}
+
+// uploadKey is typed in by the person uploading. It is never stored in the code.
+export function uploadCsv(file: File, uploadKey: string): Promise<UploadResult> {
   // FormData sends the file the same way an HTML form would. The field name "file"
   // must match the parameter name in the FastAPI endpoint.
   const body = new FormData();
   body.append("file", file);
-  return request<UploadResult>("/runs/upload", { method: "POST", body });
+  // Only send the header when a key was typed, so local development needs no key.
+  const headers: Record<string, string> = uploadKey ? { "X-Upload-Token": uploadKey } : {};
+  return request<UploadResult>("/runs/upload", { method: "POST", body, headers });
 }
 
 export function getWeeklyStats(): Promise<Week[]> {

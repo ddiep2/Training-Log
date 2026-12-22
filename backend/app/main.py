@@ -1,8 +1,9 @@
 import os
+import secrets
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 
-from fastapi import Depends, FastAPI, UploadFile
+from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db import Base, engine, get_db
 from app.models import Run
-from app.parser import parse_activities
+from app.parser import CSVFormatError, parse_activities
 from app.stats import weekly_stats
 
 
@@ -30,7 +31,31 @@ allowed_origins = [
     for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
-app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_methods=["GET", "POST"])
+# allow_headers: the upload key is sent in a custom header. Browsers ask permission for custom
+# headers first (a "preflight" request), and the upload is blocked unless the header is listed.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-Upload-Token"],
+)
+
+
+def require_upload_token(x_upload_token: str | None = Header(default=None)):
+    """FastAPI dependency: reject the request unless it carries the right upload key.
+
+    FastAPI fills x_upload_token from the X-Upload-Token header (underscores become dashes).
+    If UPLOAD_TOKEN isn't set (local development and tests), every upload is allowed.
+    """
+    expected = os.getenv("UPLOAD_TOKEN")
+    if not expected:
+        return
+    # compare_digest takes the same time whether the first or the last character is wrong,
+    # so nobody can guess the key one character at a time by timing the responses.
+    if x_upload_token is None or not secrets.compare_digest(
+        x_upload_token.encode(), expected.encode()
+    ):
+        raise HTTPException(status_code=401, detail="Missing or wrong upload key.")
 
 
 class RunOut(BaseModel):
@@ -62,11 +87,15 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/runs/upload")
+@app.post("/runs/upload", dependencies=[Depends(require_upload_token)])
 def upload_runs(file: UploadFile, db: Session = Depends(get_db)):
     # "utf-8-sig" also removes the invisible byte-order mark some exports start with.
     text = file.file.read().decode("utf-8-sig")
-    parsed = parse_activities(text)
+    try:
+        parsed = parse_activities(text)
+    except CSVFormatError as error:
+        # Parsing happens before anything is saved, so a bad file adds nothing.
+        raise HTTPException(status_code=400, detail=str(error))
 
     existing = set(db.scalars(select(Run.start_time)))
     added = 0

@@ -8,6 +8,8 @@ _test_dir = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_test_dir}/test.db"
 # Same idea for CORS: tests always see the default, whatever is set in your shell.
 os.environ["ALLOWED_ORIGINS"] = "http://localhost:5173"
+# Uploads are open by default in tests. Tests that need a key set it with monkeypatch.
+os.environ.pop("UPLOAD_TOKEN", None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

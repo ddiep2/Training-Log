@@ -43,6 +43,19 @@ h2 {
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.upload-row:last-of-type {
+  margin-bottom: 0;
+}
+
+input[type="password"] {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  width: 240px;
 }
 
 button {
