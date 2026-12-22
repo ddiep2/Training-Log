@@ -1,5 +1,7 @@
 # Training Log
 
+[![CI](https://github.com/ddiep2/traininglog/actions/workflows/ci.yml/badge.svg)](https://github.com/ddiep2/traininglog/actions/workflows/ci.yml)
+
 Upload Garmin Connect run exports and see weekly mileage and pace trends on a dashboard.
 
 ## Run the backend
