@@ -34,4 +34,4 @@ Later: best efforts from FIT files, LLM weekly summary
 - Hosting: backend on Render (Docker, free tier, sleeps after 15 minutes idle), frontend as a Render static site, database on Neon free Postgres (Render's free Postgres expires after 30 days)
 - Weekly stats are calculated in Python, not SQL, so they work the same on Postgres and on the SQLite test database.
 - No frontend tests in version 1. The frontend check is that npm run build passes, since it type-checks the TypeScript.
-- The frontend is not in Docker Compose yet. In development it runs with npm run dev. Hosting is decided in milestone 7.
+- The frontend is not in Docker Compose. In development it runs with npm run dev, and in production it's a Render static site.
