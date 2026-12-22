@@ -1,7 +1,9 @@
+import os
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,6 +22,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Training Log", lifespan=lifespan)
+
+# Browsers block a web page from calling an API on a different address unless the API
+# says that page is allowed. ALLOWED_ORIGINS lists the allowed page addresses, comma separated.
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_methods=["GET", "POST"])
 
 
 class RunOut(BaseModel):

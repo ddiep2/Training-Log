@@ -1,122 +1,139 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { getWeeklyStats, uploadCsv, type Week } from "./api";
+import { formatPace, formatWeek } from "./format";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong.";
 }
 
-export default App
+export default function App() {
+  const [weeks, setWeeks] = useState<Week[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadStats() {
+    try {
+      setWeeks(await getWeeklyStats());
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Load the charts once, when the page first appears.
+  useEffect(() => {
+    loadStats();
+  }, []);
+
+  async function handleUpload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); // stop the browser from reloading the page
+    if (!file) return;
+
+    setUploading(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const result = await uploadCsv(file);
+      setMessage(`Added ${result.added} runs, skipped ${result.skipped} duplicates`);
+      await loadStats();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <main>
+      <h1>Training Log</h1>
+
+      <form className="card upload" onSubmit={handleUpload}>
+        <label htmlFor="csv">Garmin Connect activities export (CSV)</label>
+        <div className="upload-row">
+          <input
+            id="csv"
+            type="file"
+            accept=".csv"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+          <button type="submit" disabled={!file || uploading}>
+            {uploading ? "Uploading…" : "Upload"}
+          </button>
+        </div>
+        {message && <p className="message success">{message}</p>}
+        {error && <p className="message error">{error}</p>}
+      </form>
+
+      {loading ? (
+        <p className="muted">Loading…</p>
+      ) : weeks.length === 0 ? (
+        !error && (
+          <p className="card empty">No runs yet. Upload your Garmin activities CSV to see your charts.</p>
+        )
+      ) : (
+        <>
+          <section className="card">
+            <h2>Miles per week</h2>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={weeks}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="week_start" tickFormatter={formatWeek} />
+                <YAxis />
+                <Tooltip
+                  labelFormatter={(label) => `Week of ${formatWeek(String(label))}`}
+                  formatter={(value) => [`${value} mi`, "Distance"]}
+                />
+                <Bar dataKey="miles" fill="#2563eb" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </section>
+
+          <section className="card">
+            <h2>Average pace per week</h2>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={weeks}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="week_start" tickFormatter={formatWeek} />
+                {/* reversed: smaller numbers (faster paces) are drawn higher up */}
+                <YAxis
+                  reversed
+                  domain={["dataMin - 15", "dataMax + 15"]}
+                  tickFormatter={formatPace}
+                  width={50}
+                />
+                <Tooltip
+                  labelFormatter={(label) => `Week of ${formatWeek(String(label))}`}
+                  formatter={(value) => [`${formatPace(Number(value))} /mi`, "Pace"]}
+                />
+                {/* connectNulls={false}: weeks with no pace (null) leave a gap in the line */}
+                <Line
+                  type="monotone"
+                  dataKey="avg_pace_s_per_mile"
+                  stroke="#2563eb"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

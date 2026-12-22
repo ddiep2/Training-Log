@@ -31,3 +31,5 @@ Later: best efforts from FIT files, LLM weekly summary
 - The test fixture keeps my real run titles and places. That's intentional.
 - The upload doesn't handle malformed CSVs yet, since only I upload real Garmin exports. Revisit before deploying (milestone 7), together with deciding who's allowed to upload.
 - Weekly stats are calculated in Python, not SQL, so they work the same on Postgres and on the SQLite test database.
+- No frontend tests in version 1. The frontend check is that npm run build passes, since it type-checks the TypeScript.
+- The frontend is not in Docker Compose yet. In development it runs with npm run dev. Hosting is decided in milestone 7.
